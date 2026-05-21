@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Карусель изображений</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        font-family: Arial, sans-serif;
+        padding: 20px;
+      }
+
+      .carousel-container {
+        width: 100%;
+        max-width: 1000px;
+        position: relative;
+      }
+
+      .carousel-title {
+        text-align: center;
+        color: white;
+        margin-bottom: 30px;
+        font-size: 24px;
+        font-weight: bold;
+      }
+
+      .carousel-wrapper {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      .carousel {
+        display: flex;
+        transition: transform 0.5s ease-in-out;
+        gap: 20px;
+        padding: 20px;
+        background: white;
+      }
+
+      .carousel-item {
+        flex: 0 0 calc(25% - 15px);
+        aspect-ratio: 1;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .carousel-item:hover {
+        transform: scale(1.05);
+      }
+
+      .carousel-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .carousel-controls {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 30px;
+      }
+
+      .carousel-btn {
+        background: white;
+        border: none;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 24px;
+        font-weight: bold;
+        color: #667eea;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .carousel-btn:hover {
+        background: #667eea;
+        color: white;
+        transform: scale(1.1);
+      }
+
+      .carousel-btn:active {
+        transform: scale(0.95);
+      }
+
+      .carousel-dots {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .dot.active {
+        background: white;
+        width: 30px;
+        border-radius: 6px;
+      }
+
+      /* Всегда показываем 4 элемента (фиксированная визуальная заполненность). */
+      /* На маленьких экранах элементы уменьшатся, но их всегда будет 4. */
+      @media (max-width: 480px) {
+        .carousel {
+          padding: 10px;
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="carousel-container">
+      <h1 class="carousel-title">🎠 Карусель изображений</h1>
+
+      <div class="carousel-wrapper">
+        <div class="carousel" id="carousel">
+          <!-- Изображения будут добавлены JavaScript -->
+        </div>
+      </div>
+
+      <div class="carousel-controls">
+        <button class="carousel-btn" onclick="scrollCarousel(-1)">❮</button>
+        <button class="carousel-btn" onclick="scrollCarousel(1)">❯</button>
+      </div>
+
+      <div class="carousel-dots" id="dotsContainer"></div>
+    </div>
+
+    <script>
+      const TOTAL_ITEMS = 11;
+      const VISIBLE = 4; // всегда видно 4 элемента
+      let currentIndex = VISIBLE; // начнём с первого оригинального элемента (после prepended клонов)
+
+      function createCarousel() {
+        const carousel = document.getElementById("carousel");
+        const dotsContainer = document.getElementById("dotsContainer");
+
+        // Сначала создаём оригинальные элементы
+        const originals = [];
+        for (let i = 1; i <= TOTAL_ITEMS; i++) {
+          const item = document.createElement("div");
+          item.className = "carousel-item";
+          item.dataset.index = i - 1; // логический индекс
+          item.innerHTML = `
+            <img src="https://picsum.photos/600/600?random=${i}" alt="Изображение ${i}">
+          `;
+          originals.push(item);
+        }
+
+        // Клонируем последние VISIBLE для prepend
+        for (let i = TOTAL_ITEMS - VISIBLE; i < TOTAL_ITEMS; i++) {
+          const clone = originals[i].cloneNode(true);
+          clone.classList.add("clone");
+          carousel.appendChild(clone);
+        }
+
+        // Добавляем оригиналы
+        originals.forEach((it) => carousel.appendChild(it));
+
+        // Клонируем первые VISIBLE для append
+        for (let i = 0; i < VISIBLE; i++) {
+          const clone = originals[i].cloneNode(true);
+          clone.classList.add("clone");
+          carousel.appendChild(clone);
+        }
+
+        // Создаём индикаторы (точки) — по логическим элементам
+        for (let i = 0; i < TOTAL_ITEMS; i++) {
+          const dot = document.createElement("div");
+          dot.className = "dot";
+          if (i === 0) dot.classList.add("active");
+          dot.onclick = () => goToSlide(i);
+          dotsContainer.appendChild(dot);
+        }
+
+        // Устанавливаем стартовую позицию (с учётом prepended клонов)
+        requestAnimationFrame(() => {
+          updateCarousel(false);
+        });
+
+        // Обработчик окончания перехода — для бесшовного цикла
+        carousel.addEventListener("transitionend", () => {
+          const items = carousel.querySelectorAll(".carousel-item");
+          if (currentIndex >= TOTAL_ITEMS + VISIBLE) {
+            // попали на клоны начала — прыжок к реальным
+            disableTransition(carousel);
+            currentIndex = VISIBLE;
+            setTranslate(carousel, currentIndex);
+            enableTransition(carousel);
+          } else if (currentIndex < VISIBLE) {
+            // попали на клоны конца — прыжок к реальным
+            disableTransition(carousel);
+            currentIndex = currentIndex + TOTAL_ITEMS;
+            setTranslate(carousel, currentIndex);
+            enableTransition(carousel);
+          }
+        });
+      }
+
+      function disableTransition(carousel) {
+        carousel.style.transition = "none";
+      }
+
+      function enableTransition(carousel) {
+        // небольшая пауза, затем восстанавливаем плавность
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            carousel.style.transition = "";
+          });
+        });
+      }
+
+      function setTranslate(carousel, index) {
+        const items = carousel.querySelectorAll(".carousel-item");
+        if (!items.length) return;
+        const itemWidth = items[0].offsetWidth;
+        // вычисляем реальный gap: читаем из стилей (fallback 20)
+        const gap =
+          parseInt(getComputedStyle(items[0].parentElement).gap) || 20;
+        const totalWidth = itemWidth + gap;
+        const offset = -index * totalWidth;
+        carousel.style.transform = `translateX(${offset}px)`;
+      }
+
+      function scrollCarousel(direction) {
+        const carousel = document.getElementById("carousel");
+        currentIndex += direction;
+        setTranslate(carousel, currentIndex);
+        updateDots();
+      }
+
+      function goToSlide(logicalIndex) {
+        const carousel = document.getElementById("carousel");
+        currentIndex = VISIBLE + logicalIndex;
+        setTranslate(carousel, currentIndex);
+        updateDots();
+      }
+
+      function updateCarousel(withDots = true) {
+        const carousel = document.getElementById("carousel");
+        setTranslate(carousel, currentIndex);
+        if (withDots) updateDots();
+      }
+
+      function updateDots() {
+        const dots = document.querySelectorAll(".dot");
+        const logical = (currentIndex - VISIBLE) % TOTAL_ITEMS;
+        const logicalIndex = (logical + TOTAL_ITEMS) % TOTAL_ITEMS;
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle("active", idx === logicalIndex);
+        });
+      }
+
+      // Инициализация
+      window.addEventListener("load", createCarousel);
+      window.addEventListener("resize", () => {
+        // При ресайзе пересчитываем позицию
+        const carousel = document.getElementById("carousel");
+        setTranslate(carousel, currentIndex);
+      });
+    </script>
+  </body>
+</html>
